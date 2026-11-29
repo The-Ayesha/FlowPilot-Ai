@@ -1,0 +1,4 @@
+﻿FlowPilot AI Test Knowledge
+
+FlowPilot AI is a multi-tenant AI support platform.
+It uses Django, Django REST Framework, PostgreSQL, Redis, Celery, embeddings, vector search, and RAG.

@@ -1,0 +1,2 @@
+FROM flowpilot-ai-django:latest
+RUN pip install --no-cache-dir python-docx

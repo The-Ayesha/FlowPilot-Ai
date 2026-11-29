@@ -1,0 +1,767 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ agent.name }} | Chat</title>
+
+    <style>
+        :root {
+            --fp-theme: {{ agent.theme_color|default:"#2563EB" }};
+            --fp-avatar: {{ agent.avatar_color|default:"#2563EB" }};
+            --fp-chat-bg: {{ agent.chat_background|default:"#000000" }};
+
+            /* NEW: Custom message colors */
+            --fp-user-bg: {{ agent.user_message_color|default:"#2563EB" }};
+            --fp-bot-bg: {{ agent.bot_message_color|default:"#172B48" }};
+
+            --fp-white: #FFFFFF;
+            --fp-muted: #A9B7CE;
+            --fp-border: rgba(255, 255, 255, 0.13);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 12px;
+            min-width: 320px;
+            min-height: 100vh;
+            min-height: 100dvh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: transparent;
+            font-family: Inter, Arial, sans-serif;
+            color: var(--fp-white);
+        }
+
+        .fp-chat {
+            position: relative;
+            width: 100%;
+            max-width: 430px;
+            height: min(780px, calc(100vh - 24px));
+            height: min(780px, calc(100dvh - 24px));
+            min-height: 430px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border-radius: 28px;
+            background: var(--fp-chat-bg);
+            border: 1px solid rgba(255,255,255,.12);
+            box-shadow: 0 18px 55px rgba(0,0,0,.35);
+        }
+
+        /* HEADER */
+
+        .fp-chat-header {
+            min-height: 82px;
+            padding: 13px 18px;
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            background: linear-gradient(
+                115deg,
+                var(--fp-theme),
+                color-mix(in srgb, var(--fp-theme), #000 30%)
+            );
+            border-bottom: 1px solid rgba(255,255,255,.12);
+            flex-shrink: 0;
+        }
+
+        .fp-header-avatar {
+            width: 46px;
+            height: 46px;
+            flex-shrink: 0;
+            border-radius: 50%;
+            background: var(--fp-avatar);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            color: white;
+            font-size: 21px;
+            font-weight: 600;
+            border: 1px solid rgba(255,255,255,.3);
+        }
+
+        .fp-header-avatar img,
+        .fp-welcome-avatar img,
+        .fp-small-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .fp-header-name {
+            min-width: 0;
+            flex: 1;
+            font-size: 19px;
+            font-weight: 650;
+            overflow-wrap: anywhere;
+            line-height: 1.3;
+        }
+
+        .fp-refresh {
+            width: 43px;
+            height: 43px;
+            flex-shrink: 0;
+            border: 0;
+            border-radius: 50%;
+            background: transparent;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background .2s, transform .2s;
+        }
+
+        .fp-refresh:hover {
+            background: rgba(255,255,255,.16);
+        }
+
+        .fp-refresh svg {
+            width: 25px;
+            height: 25px;
+        }
+
+        /* CHAT AREA */
+
+        .fp-messages {
+            position: relative;
+            flex: 1;
+            min-height: 0;
+            padding: 22px 17px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            background: var(--fp-chat-bg);
+            scrollbar-width: thin;
+            scrollbar-color: #385b82 transparent;
+        }
+
+        /* WELCOME SCREEN */
+
+        .fp-welcome {
+            min-height: 310px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            flex-shrink: 0;
+            padding: 15px 10px 25px;
+        }
+
+        .fp-welcome-avatar {
+            width: 145px;
+            height: 145px;
+            border-radius: 50%;
+            background: var(--fp-avatar);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            color: white;
+            font-size: 55px;
+            font-weight: 400;
+            box-shadow: 0 12px 35px rgba(0,0,0,.2);
+        }
+
+        .fp-welcome h2 {
+            margin: 30px 0 0;
+            max-width: 100%;
+            font-size: 23px;
+            font-weight: 650;
+            line-height: 1.35;
+            overflow-wrap: anywhere;
+            color: #fff;
+        }
+
+        .fp-date {
+            width: 100%;
+            text-align: center;
+            color: #d4deed;
+            font-size: 13px;
+            font-weight: 600;
+            padding: 8px 0 12px;
+            flex-shrink: 0;
+        }
+
+        /* CHAT MESSAGES */
+
+        .fp-message-row {
+            display: flex;
+            align-items: flex-end;
+            gap: 8px;
+            width: 100%;
+        }
+
+        .fp-message-row.user {
+            justify-content: flex-end;
+        }
+
+        .fp-message-row.assistant {
+            justify-content: flex-start;
+        }
+
+        .fp-small-avatar {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            background: var(--fp-avatar);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            font-size: 13px;
+            color: white;
+        }
+
+        .fp-message-content {
+            max-width: 83%;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .fp-message {
+            padding: 12px 16px;
+            border-radius: 22px;
+            font-size: 14px;
+            line-height: 1.55;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        /* AI BOT REPLY COLOR */
+
+        .fp-assistant {
+            color: #f3f7ff;
+            background: var(--fp-bot-bg);
+            border-bottom-left-radius: 5px;
+        }
+
+        /* USER MESSAGE COLOR */
+
+        .fp-user {
+            color: white;
+            background: var(--fp-user-bg);
+            border-bottom-right-radius: 5px;
+        }
+
+        .fp-delivered {
+            color: #bdcce1;
+            font-size: 11px;
+            text-align: right;
+            padding-right: 5px;
+        }
+
+        /* ERROR */
+
+        .fp-error {
+            color: #ffb7b7;
+            font-size: 12px;
+            padding: 0 17px 7px;
+            background: var(--fp-chat-bg);
+            overflow-wrap: anywhere;
+        }
+
+        /* MESSAGE INPUT */
+
+        .fp-chat-footer {
+            flex-shrink: 0;
+            padding: 13px 15px 15px;
+            background: var(--fp-chat-bg);
+        }
+
+        .fp-chat-form {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            min-height: 57px;
+            padding: 5px 8px 5px 19px;
+            border: 2px solid rgba(190,215,255,.65);
+            border-radius: 35px;
+            background: rgba(255,255,255,.07);
+            transition: border-color .2s, box-shadow .2s;
+        }
+
+        .fp-chat-form:focus-within {
+            border-color: var(--fp-theme);
+            box-shadow: 0 0 0 3px rgba(37,99,235,.2);
+        }
+
+        .fp-input {
+            min-width: 0;
+            flex: 1;
+            border: 0;
+            outline: 0;
+            background: transparent;
+            color: white;
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        .fp-input::placeholder {
+            color: #bdcce1;
+        }
+
+        .fp-input:disabled {
+            opacity: .6;
+        }
+
+        .fp-send {
+            width: 43px;
+            height: 43px;
+            flex-shrink: 0;
+            border: 0;
+            border-radius: 50%;
+            background: var(--fp-theme);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: opacity .2s, transform .2s;
+        }
+
+        .fp-send:hover:not(:disabled) {
+            transform: scale(1.06);
+        }
+
+        .fp-send:disabled {
+            opacity: .45;
+            cursor: not-allowed;
+        }
+
+        .fp-send svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        /* NEW CONVERSATION MENU */
+
+        .fp-new-menu {
+            position: absolute;
+            z-index: 10;
+            left: 12px;
+            right: 12px;
+            bottom: 88px;
+            padding: 20px 16px 15px;
+            border: 1px solid rgba(255,255,255,.12);
+            border-radius: 25px;
+            background: linear-gradient(
+                155deg,
+                #173c6d,
+                #102b50
+            );
+            box-shadow: 0 12px 35px rgba(0,0,0,.38);
+            display: none;
+        }
+
+        .fp-new-menu.show {
+            display: block;
+        }
+
+        .fp-menu-title {
+            text-align: center;
+            font-size: 19px;
+            font-weight: 650;
+            margin-bottom: 18px;
+        }
+
+        .fp-menu-new,
+        .fp-menu-cancel {
+            width: 100%;
+            min-height: 49px;
+            border: 0;
+            border-radius: 28px;
+            padding: 11px 15px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .fp-menu-new {
+            color: #fff;
+            background: var(--fp-theme);
+            margin-bottom: 10px;
+        }
+
+        .fp-menu-new:hover {
+            filter: brightness(1.12);
+        }
+
+        .fp-menu-cancel {
+            color: white;
+            background: rgba(255,255,255,.1);
+        }
+
+        .fp-menu-cancel:hover {
+            background: rgba(255,255,255,.18);
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        @media (max-width: 500px) {
+            body {
+                padding: 0;
+            }
+
+            .fp-chat {
+                width: 100%;
+                height: 100vh;
+                height: 100dvh;
+                min-height: 0;
+                border: 0;
+                border-radius: 0;
+                box-shadow: none;
+            }
+
+            .fp-chat-header {
+                min-height: 75px;
+            }
+
+            .fp-welcome-avatar {
+                width: 125px;
+                height: 125px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="fp-chat">
+
+        <header class="fp-chat-header">
+
+            <div class="fp-header-avatar">
+                {% if agent.widget_logo %}
+                    <img src="{{ agent.widget_logo.url }}" alt="{{ agent.name }} logo">
+                {% else %}
+                    {{ agent.name|first|upper }}
+                {% endif %}
+            </div>
+
+            <div class="fp-header-name">{{ agent.name }}</div>
+
+            <button
+                type="button"
+                class="fp-refresh"
+                id="refresh-button"
+                aria-label="New conversation options"
+                aria-expanded="false"
+                title="New conversation"
+            >
+                <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                >
+                    <path d="M20 7v5h-5"></path>
+                    <path d="M20 12a8 8 0 1 1-2.3-5.7L20 9"></path>
+                </svg>
+            </button>
+
+        </header>
+
+        <section
+            class="fp-messages"
+            id="messages"
+            aria-live="polite"
+            aria-label="Chat messages"
+        >
+
+            <div class="fp-welcome" id="welcome-screen">
+
+                <div class="fp-welcome-avatar">
+                    {% if agent.widget_logo %}
+                        <img src="{{ agent.widget_logo.url }}" alt="{{ agent.name }} logo">
+                    {% else %}
+                        {{ agent.name|first|upper }}
+                    {% endif %}
+                </div>
+
+                <h2>{{ agent.name }}</h2>
+
+            </div>
+
+            <div class="fp-date" id="date-separator">Today</div>
+
+        </section>
+
+        <div
+            class="fp-new-menu"
+            id="new-conversation-menu"
+            role="dialog"
+            aria-label="Create new conversation"
+        >
+
+            <div class="fp-menu-title">Create New Conversation</div>
+
+            <button
+                type="button"
+                class="fp-menu-new"
+                id="new-conversation-button"
+            >
+                New Conversation
+            </button>
+
+            <button
+                type="button"
+                class="fp-menu-cancel"
+                id="cancel-menu-button"
+            >
+                Cancel
+            </button>
+
+        </div>
+
+        <div class="fp-error" id="error" role="alert"></div>
+
+        <footer class="fp-chat-footer">
+
+            <form class="fp-chat-form" id="chat-form">
+
+                <input
+                    class="fp-input"
+                    id="message-input"
+                    type="text"
+                    placeholder="Type your message..."
+                    maxlength="4000"
+                    autocomplete="off"
+                    aria-label="Your message"
+                    required
+                >
+
+                <button
+                    class="fp-send"
+                    id="send-button"
+                    type="submit"
+                    aria-label="Send message"
+                    title="Send message"
+                >
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
+                        <path d="m22 2-7 20-4-9-9-4Z"></path>
+                        <path d="M22 2 11 13"></path>
+                    </svg>
+                </button>
+
+            </form>
+
+        </footer>
+
+    </main>
+
+    <script>
+        const widgetKey = "{{ widget_key|escapejs }}";
+
+        const messagesElement = document.getElementById("messages");
+        const welcomeScreen = document.getElementById("welcome-screen");
+        const form = document.getElementById("chat-form");
+        const input = document.getElementById("message-input");
+        const sendButton = document.getElementById("send-button");
+        const errorElement = document.getElementById("error");
+        const refreshButton = document.getElementById("refresh-button");
+        const newConversationMenu = document.getElementById("new-conversation-menu");
+        const newConversationButton = document.getElementById("new-conversation-button");
+        const cancelMenuButton = document.getElementById("cancel-menu-button");
+
+        let conversationId = null;
+        let isSending = false;
+
+        const agentInitial = "{{ agent.name|first|upper|escapejs }}";
+        const agentLogo = "{% if agent.widget_logo %}{{ agent.widget_logo.url|escapejs }}{% endif %}";
+
+        function hideNewConversationMenu() {
+            newConversationMenu.classList.remove("show");
+            refreshButton.setAttribute("aria-expanded", "false");
+        }
+
+        function showNewConversationMenu() {
+            newConversationMenu.classList.add("show");
+            refreshButton.setAttribute("aria-expanded", "true");
+        }
+
+        refreshButton.addEventListener("click", function () {
+            if (newConversationMenu.classList.contains("show")) {
+                hideNewConversationMenu();
+            } else {
+                showNewConversationMenu();
+            }
+        });
+
+        cancelMenuButton.addEventListener("click", function () {
+            hideNewConversationMenu();
+        });
+
+        function resetConversation() {
+            if (isSending) {
+                return;
+            }
+
+            conversationId = null;
+
+            messagesElement
+                .querySelectorAll(".fp-message-row")
+                .forEach(function (message) {
+                    message.remove();
+                });
+
+            welcomeScreen.hidden = false;
+            errorElement.textContent = "";
+            input.value = "";
+
+            hideNewConversationMenu();
+            messagesElement.scrollTop = 0;
+            input.focus();
+        }
+
+        newConversationButton.addEventListener("click", resetConversation);
+
+        function createAvatar() {
+            const avatar = document.createElement("div");
+            avatar.className = "fp-small-avatar";
+
+            if (agentLogo) {
+                const image = document.createElement("img");
+                image.src = agentLogo;
+                image.alt = "Agent";
+                avatar.appendChild(image);
+            } else {
+                avatar.textContent = agentInitial || "A";
+            }
+
+            return avatar;
+        }
+
+        function addMessage(text, role) {
+            welcomeScreen.hidden = true;
+
+            const row = document.createElement("div");
+            row.className = `fp-message-row ${role}`;
+
+            const messageContent = document.createElement("div");
+            messageContent.className = "fp-message-content";
+
+            const message = document.createElement("div");
+
+            message.className =
+                role === "user"
+                    ? "fp-message fp-user"
+                    : "fp-message fp-assistant";
+
+            message.textContent = text;
+            messageContent.appendChild(message);
+
+            if (role === "user") {
+                const delivered = document.createElement("div");
+                delivered.className = "fp-delivered";
+                delivered.textContent = "Delivered";
+
+                messageContent.appendChild(delivered);
+                row.appendChild(messageContent);
+
+            } else {
+                row.appendChild(createAvatar());
+                row.appendChild(messageContent);
+            }
+
+            messagesElement.appendChild(row);
+            messagesElement.scrollTop = messagesElement.scrollHeight;
+
+            return message;
+        }
+
+        form.addEventListener("submit", async function (event) {
+            event.preventDefault();
+
+            const message = input.value.trim();
+
+            if (!message || isSending) {
+                return;
+            }
+
+            isSending = true;
+            errorElement.textContent = "";
+            input.value = "";
+            input.disabled = true;
+            sendButton.disabled = true;
+
+            addMessage(message, "user");
+
+            const pendingMessage = addMessage("Thinking...", "assistant");
+
+            try {
+                const response = await fetch(
+                    `/api/agents/widget/${encodeURIComponent(widgetKey)}/chat/`,
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            message: message,
+                            ...(conversationId !== null
+                                ? { conversation_id: conversationId }
+                                : {})
+                        })
+                    }
+                );
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(
+                        data.detail ||
+                        "Unable to get a response. Please try again."
+                    );
+                }
+
+                conversationId = data.conversation_id;
+
+                pendingMessage.textContent =
+                    data.answer || "No response was returned.";
+
+            } catch (error) {
+                pendingMessage.remove();
+
+                errorElement.textContent =
+                    error.message ||
+                    "A connection error occurred. Please try again.";
+
+                input.value = message;
+
+            } finally {
+                isSending = false;
+                input.disabled = false;
+                sendButton.disabled = false;
+                input.focus();
+            }
+        });
+    </script>
+
+</body>
+</html>

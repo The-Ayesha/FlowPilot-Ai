@@ -1,0 +1,80 @@
+
+from django.urls import path
+from rest_framework_simplejwt.views import TokenRefreshView
+
+from .views import (
+    RegisterView,
+    VerifyEmailView,
+    UserProfileView,
+    EmailLoginView,
+    LogoutView,
+    ChangePasswordView,
+    ForgotPasswordView,
+    ResetPasswordView,
+    GoogleOAuthStartView,
+    GitHubOAuthStartView,
+    OAuthCodeExchangeView,
+)
+
+urlpatterns = [
+    path(
+        "register/",
+        RegisterView.as_view(),
+        name="register",
+    ),
+    path(
+        "login/",
+        EmailLoginView.as_view(),
+        name="login",
+    ),
+    path(
+       "google/start/",
+       GoogleOAuthStartView.as_view(),
+       name="google_oauth_start",
+    ),
+    path(
+        "github/start/",
+        GitHubOAuthStartView.as_view(),
+        name="github_oauth_start",
+    ),
+    path(
+       "oauth/exchange/",
+       OAuthCodeExchangeView.as_view(),
+       name="oauth_code_exchange",
+    ),
+    path(
+        "verify-email/",
+        VerifyEmailView.as_view(),
+        name="verify_email",
+    ),
+    path(
+        "refresh/",
+        TokenRefreshView.as_view(),
+        name="token_refresh",
+    ),
+    path(
+        "logout/",
+        LogoutView.as_view(),
+        name="logout",
+    ),
+    path(
+        "profile/",
+        UserProfileView.as_view(),
+        name="profile",
+    ),
+    path(
+        "change-password/",
+        ChangePasswordView.as_view(),
+        name="change_password",
+    ),
+    path(
+        "forgot-password/",
+        ForgotPasswordView.as_view(),
+        name="forgot_password",
+    ),
+    path(
+        "reset-password/",
+        ResetPasswordView.as_view(),
+        name="reset_password",
+    ),
+]

@@ -1,4 +1,3 @@
-
 from django.db.models import Q
 
 from rest_framework import generics
@@ -110,8 +109,13 @@ class MessageListCreateView(generics.ListCreateAPIView):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
+        conversation_id = self.kwargs["conversation_id"]
+
         return (
             Message.objects
+            .filter(
+                conversation_id=conversation_id,
+            )
             .filter(
                 Q(conversation__organization__owner=self.request.user)
                 | Q(

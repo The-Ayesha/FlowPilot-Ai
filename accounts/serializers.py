@@ -1,4 +1,7 @@
 
+import logging
+import secrets
+
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.mail import EmailMultiAlternatives
@@ -6,9 +9,10 @@ from django.core.mail import EmailMultiAlternatives
 from rest_framework import serializers
 from rest_framework_simplejwt.tokens import RefreshToken
 
-import secrets
-
 from .models import UserProfile, EmailVerificationToken
+
+
+logger = logging.getLogger(__name__)
 
 
 class RegisterSerializer(serializers.ModelSerializer):
@@ -226,6 +230,10 @@ class RegisterSerializer(serializers.ModelSerializer):
             email_message.send(fail_silently=False)
 
         except Exception as exc:
+            logger.exception(
+                "FlowPilot registration verification email failed"
+            )
+
             verification_record = EmailVerificationToken.objects.filter(
                 user=user
             )
@@ -329,4 +337,3 @@ class EmailLoginSerializer(serializers.Serializer):
             "refresh": str(refresh),
             "access": str(refresh.access_token),
         }
-

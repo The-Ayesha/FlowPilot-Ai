@@ -67,6 +67,7 @@ function Chat() {
         {
           role: "assistant",
           content:
+            response.data.message ||
             response.data.answer ||
             response.data.response ||
             "No response received.",

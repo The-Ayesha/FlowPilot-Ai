@@ -1,805 +1,577 @@
 # FlowPilot AI
 
-FlowPilot AI is a backend-first, multi-tenant AI Agent SaaS platform built with Django, Django REST Framework, PostgreSQL, pgvector, Redis, Celery, and AI APIs.
+FlowPilot AI is a multi-tenant AI Agent SaaS platform for creating
+AI-powered support agents, connecting knowledge sources, and deploying
+assistants through an embeddable chat widget.
 
-The platform allows users to create AI agents, configure agent instructions, add knowledge sources, process knowledge asynchronously, perform vector similarity search, and generate context-aware responses using Retrieval-Augmented Generation (RAG).
+The platform combines a React + Vite frontend with a Django REST
+Framework backend, PostgreSQL + pgvector, Redis, Celery, and
+OpenRouter-powered language and embedding models.
 
----
+## Table of Contents
 
-## 1. Project Overview
+1.  [Overview](#overview)
+2.  [Features](#features)
+3.  [Technology Stack](#technology-stack)
+4.  [Architecture](#architecture)
+5.  [Authentication and Accounts](#authentication-and-accounts)
+6.  [Organizations and RBAC](#organizations-and-rbac)
+7.  [AI Agent Management](#ai-agent-management)
+8.  [Knowledge Base](#knowledge-base)
+9.  [RAG Chat Pipeline](#rag-chat-pipeline)
+10. [Chat Widget](#chat-widget)
+11. [Conversations and Usage](#conversations-and-usage)
+12. [Plans and Billing](#plans-and-billing)
+13. [Project Structure](#project-structure)
+14. [Environment Configuration](#environment-configuration)
+15. [Docker Setup](#docker-setup)
+16. [Frontend Setup](#frontend-setup)
+17. [API Documentation](#api-documentation)
+18. [Testing and Troubleshooting](#testing-and-troubleshooting)
+19. [Security](#security)
+20. [Development Notes](#development-notes)
 
-FlowPilot AI provides an API-based platform for creating and managing AI support agents.
+## Overview
 
-The main workflow is:
+FlowPilot AI provides a workspace for users and teams to create,
+configure, and manage AI agents.
 
-```text
-User Registration
-       ↓
-Login
-       ↓
-Organization / Workspace
-       ↓
-Create AI Agent
-       ↓
-Configure Agent
-       ↓
-Add Knowledge
-       ↓
-Celery Processing
-       ↓
-Text Extraction
-       ↓
-Text Cleaning
-       ↓
-Text Chunking
-       ↓
-Embeddings
-       ↓
-PostgreSQL + pgvector
-       ↓
-Vector Similarity Search
-       ↓
-RAG
-       ↓
-LLM Response
-       ↓
-Conversation + Usage Tracking
+``` text
+Registration / Login
+        |
+        v
+ Organization / Workspace
+        |
+        v
+     AI Agent
+        |
+        v
+ Configure Agent
+        |
+        v
+ Add Knowledge (Text / URL / PDF / TXT)
+        |
+        v
+ Celery Processing -> Extraction -> Chunking
+        |
+        v
+ Embeddings -> PostgreSQL + pgvector
+        |
+        v
+ Vector Retrieval + RAG + LLM
+        |
+        v
+ AI Response -> Conversation History -> Usage
 ```
 
----
+## Features
 
-## 2. Main Features
+### Accounts and authentication
 
-* User registration and authentication
-* JWT authentication
-* User profile
-* Organization/workspace management
-* Multi-tenant organization isolation
-* AI agent creation and management
-* Agent system prompt configuration
-* AI model configuration
-* Temperature configuration
-* Agent status management
-* Knowledge base management
-* Website URL knowledge sources
-* PDF document upload
-* TXT document support
-* Custom text knowledge
-* Asynchronous document processing with Celery
-* Text extraction and cleaning
-* Text chunking
-* Embedding generation
-* PostgreSQL vector storage using pgvector
-* Vector similarity search
-* Retrieval-Augmented Generation (RAG)
-* Conversation management
-* Message history
-* Usage tracking
-* REST API
-* OpenAPI schema
-* Swagger API documentation
-* Error handling
-* Application logging
-* Automated tests
-* Docker-based development environment
+-   User registration and login
+-   JWT authentication and token refresh
+-   Google social login
+-   GitHub social login
+-   User profile viewing and editing
+-   Logout
+-   Forgot-password and password-reset flow
+-   Change-password functionality
 
----
+### Organizations and team access
 
-## 3. Technology Stack
+-   Organization/workspace management
+-   Multi-tenant organization isolation
+-   Organization membership management
+-   Role-based access control (Owner, Admin, Member)
+-   Role-based restrictions for agent and knowledge-base management
 
-| Technology            | Purpose                              |
-| --------------------- | ------------------------------------ |
-| Python                | Backend programming                  |
-| Django                | Web framework                        |
-| Django REST Framework | REST APIs                            |
-| PostgreSQL            | Primary database                     |
-| pgvector              | Vector storage and similarity search |
-| Redis                 | Message broker / cache               |
-| Celery                | Asynchronous background processing   |
-| OpenRouter            | AI model and embedding API           |
-| JWT                   | Authentication                       |
-| Docker                | Containerization                     |
-| drf-spectacular       | OpenAPI / Swagger documentation      |
+### AI agents
 
----
+-   Create, view, edit, and soft-delete agents
+-   Restore soft-deleted agents
+-   Configure system prompts, AI models, and temperature
+-   Agent status management
+-   Agent-specific knowledge retrieval
+-   Agent chat testing
 
-## 4. Project Architecture
+### Knowledge base and RAG
 
-The project follows a backend service-oriented structure.
+-   Custom text knowledge
+-   Website URL ingestion
+-   PDF document upload
+-   TXT document upload
+-   Asynchronous processing with Celery
+-   Text extraction, cleaning, and chunking
+-   Embedding generation
+-   PostgreSQL vector storage with pgvector
+-   Vector similarity retrieval
+-   Context-aware LLM responses
 
-```text
-flowpilot-ai/
-│
+### Conversations and usage
+
+-   Conversation list and detail views
+-   Conversation-specific message history
+-   User and assistant messages
+-   Usage tracking
+
+### Widget and billing
+
+-   Embeddable website chat widget
+-   Agent-specific widget key
+-   Widget appearance configuration
+-   Free, Pro, and Business plans
+-   Plan-based agent and organization quotas
+-   Stripe Checkout for paid plans
+-   Stripe webhook handling
+
+## Technology Stack
+
+  Technology                    Purpose
+  ----------------------------- --------------------------------------
+  Python                        Backend language
+  Django                        Backend framework
+  Django REST Framework         REST APIs
+  React                         Frontend
+  Vite                          Frontend tooling
+  PostgreSQL                    Relational database
+  pgvector                      Vector storage and similarity search
+  Redis                         Celery broker / supporting cache
+  Celery                        Background processing
+  OpenRouter                    LLM and embedding API access
+  SimpleJWT                     JWT authentication
+  django-allauth                Social authentication integration
+  Stripe                        Checkout and subscription payments
+  Docker Compose                Local multi-service environment
+  Bootstrap / Bootstrap Icons   Frontend styling and icons
+
+## Architecture
+
+``` text
+                React + Vite
+                    |
+                    v
+              Django REST API
+                    |
+        +-----------+-----------+
+        |           |           |
+        v           v           v
+   PostgreSQL     Redis      OpenRouter
+   + pgvector       |         AI APIs
+        ^           v           ^
+        |         Celery        |
+        |           |           |
+        +-----------+-----------+
+                    |
+                    v
+                RAG Services
+          Embedding / Retrieval / LLM
+```
+
+## Authentication and Accounts
+
+The account system supports standard authentication and configured
+social login providers: - Registration and login - JWT access and
+refresh tokens - Google login - GitHub login - Profile editing -
+Logout - Forgot-password and password reset - Password change
+
+Protected API requests use JWT authentication.
+
+## Organizations and RBAC
+
+FlowPilot AI uses organization-based multi-tenancy. Users can access
+organizations they own or belong to.
+
+  Role     Access
+  -------- ---------------------------------------------------------
+  Owner    Full access to the owned organization and its resources
+  Admin    Organization-level management permissions
+  Member   Restricted access to permitted resources
+
+Management actions are restricted to authorized roles. Members retain
+access to permitted viewing and chat workflows.
+
+Organization-scoped resources include agents, knowledge bases and
+documents, conversations, and usage records. API permissions and
+queryset filtering restrict access to resources available to the
+authenticated user. Knowledge retrieval is scoped to the relevant agent.
+
+## AI Agent Management
+
+Agent configuration includes name, description, system prompt, AI model,
+temperature, status, and widget appearance settings.
+
+Agent lifecycle: - Create - View - Update - Soft delete - Restore
+
+Soft-deleted agents are excluded from active listings and agent quota
+counts. Restoring an agent is subject to the applicable plan limit.
+
+## Knowledge Base
+
+Knowledge can be added through: 1. Website URL 2. PDF document 3. TXT
+document 4. Custom text
+
+### Processing pipeline
+
+``` text
+Knowledge Source
+      |
+   Django API
+      |
+  Celery Task
+      |
+ Text Extraction
+      |
+ Text Cleaning
+      |
+ Text Chunking
+      |
+ Embedding Generation
+      |
+ PostgreSQL + pgvector
+```
+
+Processing statuses include `UPLOADED`, `PROCESSING`, `COMPLETED`, and
+`FAILED`. Document processing is asynchronous where applicable.
+
+Embedding generation depends on a valid OpenRouter embedding model and
+available provider quota or credits.
+
+## RAG Chat Pipeline
+
+FlowPilot AI uses Retrieval-Augmented Generation to ground responses in
+the knowledge assigned to an agent.
+
+``` text
+User Question
+      |
+Query Embedding
+      |
+Vector Similarity Search
+      |
+Relevant Knowledge Chunks
+      |
+Context Construction
+      |
+Agent Prompt + Conversation History + Question
+      |
+Language Model
+      |
+AI Response
+      |
+Save Assistant Message
+```
+
+The retrieval service searches relevant vector embeddings. Retrieved
+context is supplied to the language model together with agent
+instructions and conversation context.
+
+## Chat Widget
+
+Agents can be deployed on websites through an embeddable chat widget.
+The backend serves the widget script at:
+
+``` text
+/static/agents/widget.js
+```
+
+The widget uses an agent-specific widget key and supports configurable
+appearance settings. Use the embed code generated by the FlowPilot AI
+frontend. Do not expose private API credentials in public website code.
+
+## Conversations and Usage
+
+Conversation history supports listing accessible conversations, viewing
+conversation details, and viewing messages belonging to a specific
+conversation. Message history is separated by conversation and access is
+restricted by organization permissions.
+
+The usage area exposes usage information through the backend usage API.
+Usage records participate in the platform's organization and billing
+logic.
+
+## Plans and Billing
+
+Configured plan limits:
+
+  Plan         Agents / Chatbots   Organizations
+  ---------- ------------------- ---------------
+  Free                         1               1
+  Pro                          2               2
+  Business             Unlimited       Unlimited
+
+Agent quotas are account-wide across organizations owned by the account.
+Active and inactive agents count toward the quota; soft-deleted agents
+do not. Restoring a deleted agent must respect the current quota.
+Organization monthly request usage is tracked at the organization level.
+
+Paid plan checkout uses Stripe Checkout. Subscription events are handled
+through:
+
+``` text
+POST /api/billing/webhook/stripe/
+```
+
+The Free plan does not require Stripe checkout. Paid plan activation
+depends on successful payment/subscription processing and webhook
+handling.
+
+## Project Structure
+
+``` text
+FlowPilot-Ai/
 ├── accounts/
-│   ├── models.py
-│   ├── serializers.py
-│   ├── views.py
-│   ├── urls.py
-│   └── tests.py
-│
 ├── agents/
-│   ├── models.py
-│   ├── serializers.py
-│   ├── views.py
-│   ├── urls.py
-│   └── tests.py
-│
 ├── conversations/
-│   ├── models.py
-│   ├── serializers.py
-│   ├── views.py
-│   ├── urls.py
-│   └── tests.py
-│
-├── core/
-│   ├── models.py
-│   ├── serializers.py
-│   ├── views.py
-│   ├── urls.py
-│   └── tests.py
-│
 ├── knowledge/
-│   ├── models.py
-│   ├── serializers.py
-│   ├── tasks.py
-│   ├── views.py
-│   ├── urls.py
-│   └── tests.py
-│
+├── billing/
+├── usage/
+├── core/
 ├── services/
 │   ├── embedding_service.py
 │   ├── retrieval_service.py
 │   ├── rag_service.py
 │   ├── llm_service.py
 │   └── exception_handler.py
-│
-├── usage/
-│   ├── models.py
-│   ├── serializers.py
-│   ├── views.py
-│   ├── urls.py
-│   └── tests.py
-│
 ├── config/
-│   ├── settings.py
-│   └── urls.py
-│
+├── frontend/
+│   └── src/
 ├── Dockerfile
 ├── docker-compose.yml
 ├── requirements.txt
-├── .env
+├── manage.py
 ├── .env.example
 ├── .gitignore
-├── manage.py
 └── README.md
 ```
 
----
+The exact files may evolve as development continues.
 
-## 5. Multi-Tenancy
+## Environment Configuration
 
-FlowPilot AI uses organization-based multi-tenancy.
+Create a local `.env` file using `.env.example` as a template. Configure
+Django, PostgreSQL, Redis, OpenRouter, email, Google OAuth, GitHub
+OAuth, and Stripe variables as required by the project settings.
 
-Each organization owns its resources such as:
+Example placeholders:
 
-* Agents
-* Knowledge bases
-* Documents
-* Conversations
-* Usage records
+``` env
+# Django
+DEBUG=True
+SECRET_KEY=replace-with-a-local-secret-key
 
-Resources are filtered using the authenticated user's organization access.
+# Database
+POSTGRES_DB=flowpilot
+POSTGRES_USER=postgres
+POSTGRES_PASSWORD=replace-me
+POSTGRES_HOST=postgres
+POSTGRES_PORT=5432
 
-Cross-organization access is prevented through API-level authorization and queryset filtering.
+# Redis
+REDIS_HOST=redis
+REDIS_PORT=6379
 
-Agent knowledge retrieval is also scoped to the specific agent so that an agent retrieves knowledge only from its own knowledge base.
+# OpenRouter
+OPENROUTER_API_KEY=your-openrouter-api-key
+OPENROUTER_BASE_URL=https://openrouter.ai/api/v1
+OPENROUTER_EMBEDDING_MODEL=your-embedding-model
+OPENROUTER_LLM_MODEL=openai/gpt-4o-mini
 
----
+# Email
+EMAIL_HOST=smtp.gmail.com
+EMAIL_PORT=587
+EMAIL_USE_TLS=True
+EMAIL_HOST_USER=your-email@gmail.com
+EMAIL_HOST_PASSWORD=your-gmail-app-password
+DEFAULT_FROM_EMAIL=your-email@gmail.com
 
-## 6. Knowledge Ingestion
+# Google OAuth
+GOOGLE_CLIENT_ID=your-google-client-id
+GOOGLE_CLIENT_SECRET=your-google-client-secret
 
-Knowledge can be added using:
+# GitHub OAuth
+GITHUB_CLIENT_ID=your-github-client-id
+GITHUB_CLIENT_SECRET=your-github-client-secret
 
-1. Website URL
-2. PDF document
-3. TXT document
-4. Custom text
-
-The ingestion process is asynchronous for document processing.
-
-### Ingestion Pipeline
-
-```text
-Knowledge Source
-      ↓
-Django API
-      ↓
-Celery Task
-      ↓
-Document Processing
-      ↓
-Text Extraction
-      ↓
-Text Cleaning
-      ↓
-Chunking
-      ↓
-Embedding Generation
-      ↓
-PostgreSQL + pgvector
+# Stripe Test Mode
+STRIPE_SECRET_KEY=sk_test_your_stripe_secret_key
+STRIPE_PUBLISHABLE_KEY=pk_test_your_stripe_publishable_key
+STRIPE_WEBHOOK_SECRET=whsec_your_stripe_webhook_secret
 ```
 
-Document processing status can move through states such as:
+These are placeholders, not working credentials. Use the exact variable
+names expected by the project's settings. Never commit a real `.env`
+file, API key, password, OAuth secret, or Stripe secret to GitHub.
 
-```text
-UPLOADED
-   ↓
-PROCESSING
-   ↓
-COMPLETED
+## Docker Setup
+
+Run commands from the project root.
+
+Build and start:
+
+``` powershell
+docker compose up -d --build
 ```
 
-If processing fails:
+Check containers:
 
-```text
-PROCESSING
-   ↓
-FAILED
-```
-
----
-
-## 7. RAG Architecture
-
-FlowPilot AI uses Retrieval-Augmented Generation.
-
-The RAG pipeline is:
-
-```text
-User Question
-      ↓
-Query Embedding
-      ↓
-Vector Similarity Search
-      ↓
-Relevant Document Chunks
-      ↓
-Context Construction
-      ↓
-System Prompt
-      +
-Conversation History
-      +
-Retrieved Context
-      +
-User Question
-      ↓
-LLM
-      ↓
-AI Answer
-      ↓
-Save Assistant Message
-```
-
-### Retrieval
-
-The user's question is converted into an embedding.
-
-The system searches PostgreSQL/pgvector for the most relevant document chunks using vector distance.
-
-Only chunks belonging to the authenticated organization and requested agent are retrieved.
-
-### Prompt Construction
-
-The final LLM request contains:
-
-* Agent system prompt
-* Conversation history
-* Retrieved knowledge-base context
-* Current user question
-
-The model is instructed to use the provided knowledge context and avoid inventing information.
-
----
-
-## 8. Conversation Flow
-
-A chat request follows this flow:
-
-```text
-POST /api/agents/{agent_id}/chat/
-        ↓
-Authenticate User
-        ↓
-Verify Agent Access
-        ↓
-Create / Retrieve Conversation
-        ↓
-Save User Message
-        ↓
-Retrieve Conversation History
-        ↓
-Run RAG Pipeline
-        ↓
-Generate AI Response
-        ↓
-Save Assistant Message
-        ↓
-Create Usage Record
-        ↓
-Return Response + Sources
-```
-
----
-
-## 9. API Documentation
-
-OpenAPI schema:
-
-```text
-/api/schema/
-```
-
-Swagger UI:
-
-```text
-/api/docs/
-```
-
-When the Django container is running, Swagger can be opened at:
-
-```text
-http://127.0.0.1:8000/api/docs/
-```
-
----
-
-## 10. Main API Endpoints
-
-### Authentication
-
-```text
-POST /api/auth/register/
-POST /api/auth/token/
-POST /api/auth/token/refresh/
-GET  /api/auth/me/
-```
-
-### Organizations
-
-```text
-GET  /api/organizations/
-POST /api/organizations/
-GET  /api/organizations/{id}/
-```
-
-### Agents
-
-```text
-GET    /api/agents/
-POST   /api/agents/
-GET    /api/agents/{id}/
-PUT    /api/agents/{id}/
-PATCH  /api/agents/{id}/
-DELETE /api/agents/{id}/
-```
-
-### Agent Chat
-
-```text
-POST /api/agents/{agent_id}/chat/
-```
-
-### Knowledge
-
-```text
-GET  /api/knowledge/
-POST /api/knowledge/
-```
-
-Knowledge base, source, and document endpoints are available through the documented REST API.
-
-### Conversations
-
-```text
-GET  /api/conversations/
-POST /api/conversations/
-GET  /api/conversations/{id}/
-```
-
-### Usage
-
-```text
-GET /api/usage/
-```
-
----
-
-## 11. Docker Services
-
-The application runs using Docker Compose.
-
-Services:
-
-```text
-Django
-PostgreSQL
-Redis
-Celery
-```
-
-Start the project:
-
-```powershell
-docker compose up -d
-```
-
-Check services:
-
-```powershell
+``` powershell
 docker compose ps
 ```
 
-Stop services:
+Apply migrations:
 
-```powershell
-docker compose down
+``` powershell
+docker compose exec django python manage.py migrate
 ```
 
-View Django logs:
+Run Django checks:
 
-```powershell
-docker compose logs django
+``` powershell
+docker compose exec django python manage.py check
+```
+
+View backend logs:
+
+``` powershell
+docker logs --tail 100 flowpilot_django
 ```
 
 View Celery logs:
 
-```powershell
-docker compose logs celery
+``` powershell
+docker logs --tail 100 flowpilot_celery
 ```
 
----
+Stop services:
 
-## 12. Django Commands
-
-Run Django system checks:
-
-```powershell
-docker compose exec django python manage.py check
+``` powershell
+docker compose down
 ```
 
-Run migrations:
+Container names may differ if the Compose configuration changes.
 
-```powershell
-docker compose exec django python manage.py migrate
+## Frontend Setup
+
+The frontend uses React and Vite. From the frontend directory:
+
+``` powershell
+cd frontend
+npm install
+npm run dev
 ```
 
-Run tests:
+Vite prints the local development URL in the terminal.
 
-```powershell
-docker compose exec django python manage.py test
+For a production build:
+
+``` powershell
+npm run build
 ```
 
-Create migrations after model changes:
+Configure the frontend API base URL to point to the running Django
+backend.
 
-```powershell
-docker compose exec django python manage.py makemigrations
+## API Documentation
+
+When the backend is running:
+
+``` text
+OpenAPI schema: /api/schema/
+Swagger UI:     /api/docs/
 ```
 
-Apply migrations:
+Local Swagger URL:
 
-```powershell
-docker compose exec django python manage.py migrate
-```
-
----
-
-## 13. Environment Configuration
-
-The project uses environment variables through `.env`.
-
-A template is provided in:
-
-```text
-.env.example
-```
-
-Required configuration includes:
-
-```text
-DEBUG
-SECRET_KEY
-
-POSTGRES_DB
-POSTGRES_USER
-POSTGRES_PASSWORD
-POSTGRES_HOST
-POSTGRES_PORT
-
-REDIS_HOST
-REDIS_PORT
-
-OPENROUTER_API_KEY
-OPENROUTER_BASE_URL
-OPENROUTER_EMBEDDING_MODEL
-OPENROUTER_LLM_MODEL
-```
-
-Do not commit real API keys, passwords, or other secrets to source control.
-
----
-
-## 14. Testing
-
-The project includes automated Django REST Framework tests.
-
-Run:
-
-```powershell
-docker compose exec django python manage.py test
-```
-
-The authentication test suite verifies:
-
-* User registration
-* User login
-* JWT token generation
-
-Multi-tenant access isolation has also been verified through API testing.
-
----
-
-## 15. Error Handling and Logging
-
-The application uses a custom DRF exception handler.
-
-API errors are returned using structured HTTP responses.
-
-Unexpected server-side exceptions are logged without exposing internal error details to API clients.
-
-Application logging is configured for Django and service-layer components.
-
----
-
-## 16. Security
-
-The project includes:
-
-* JWT authentication
-* Authenticated access to protected resources
-* Organization-level resource isolation
-* Agent-level knowledge isolation
-* API permission checks
-* Environment-based secret configuration
-* Safe internal server error responses
-
-Production deployments should use secure secret values and should not expose development credentials.
-
----
-
-## 17. Current RAG Knowledge Flow
-
-Example:
-
-```text
-AI_in_education_Doc.pdf
-          ↓
-PDF extraction
-          ↓
-Text cleaning
-          ↓
-Text chunking
-          ↓
-83 document chunks
-          ↓
-1024-dimensional embeddings
-          ↓
-PostgreSQL + pgvector
-          ↓
-Vector retrieval
-          ↓
-RAG context
-          ↓
-LLM
-```
-
----
-
-## 18. Project Scope
-
-### Included
-
-* AI agents
-* Multi-tenancy
-* Authentication
-* Knowledge bases
-* PDF/TXT/text/URL ingestion
-* Celery processing
-* Embeddings
-* Vector retrieval
-* RAG
-* Conversations
-* Usage tracking
-* REST APIs
-* API documentation
-* Error handling
-* Logging
-* Tests
-* Docker
-
-### Out of Scope
-
-The following features are intentionally not included in the MVP:
-
-* Google OAuth
-* Stripe
-* Shopify
-* Advanced RBAC/team permissions
-* React/Next.js frontend
-* Production billing
-* Advanced analytics
-* Voice AI
-* WhatsApp integration
-* CRM integrations
-
----
-
-## 19. Development Status
-
-The backend MVP includes:
-
-```text
-Docker                         ✓
-PostgreSQL                     ✓
-pgvector                       ✓
-Redis                          ✓
-Celery                         ✓
-Django                         ✓
-Django REST Framework          ✓
-JWT Authentication             ✓
-Organizations                  ✓
-Multi-tenancy                  ✓
-AI Agents                      ✓
-Knowledge Bases                ✓
-PDF/TXT/Text/URL ingestion     ✓
-Document processing            ✓
-Embeddings                     ✓
-Vector retrieval               ✓
-RAG pipeline                   ✓
-Conversations                  ✓
-Usage tracking                 ✓
-OpenAPI / Swagger              ✓
-Error handling                 ✓
-Logging                        ✓
-Automated tests                ✓
-```
-
----
-
-## 20. External AI Dependency
-
-FlowPilot AI uses OpenRouter for AI model and embedding API access.
-
-The embedding pipeline requires a working embedding API configuration.
-
-The final LLM response also requires an OpenRouter account/model with available API access and credits.
-
-If the external AI provider returns an error, the API handles the error through the application's exception-handling layer.
-
----
-
-## 21. Quick Start
-
-Clone or open the project and configure the environment:
-
-```text
-.env
-```
-
-Install dependencies if running outside Docker:
-
-```powershell
-pip install -r requirements.txt
-```
-
-Start Docker services:
-
-```powershell
-docker compose up -d
-```
-
-Apply migrations:
-
-```powershell
-docker compose exec django python manage.py migrate
-```
-
-Check the project:
-
-```powershell
-docker compose exec django python manage.py check
-```
-
-Run tests:
-
-```powershell
-docker compose exec django python manage.py test
-```
-
-Open the API:
-
-```text
-http://127.0.0.1:8000/api/
-```
-
-Open Swagger:
-
-```text
+``` text
 http://127.0.0.1:8000/api/docs/
 ```
 
----
+Common API route groups:
 
-## 22. Architecture Summary
+  Area                   Route
+  ---------------------- --------------------------------
+  Authentication         `/api/auth/`
+  Organizations          `/api/organizations/`
+  Organization members   `/api/organization-members/`
+  Agents                 `/api/agents/`
+  Conversations          `/api/conversations/`
+  Usage                  `/api/usage/`
+  Stripe webhook         `/api/billing/webhook/stripe/`
 
-```text
-                         ┌─────────────────┐
-                         │     Client      │
-                         └────────┬────────┘
-                                  │
-                                  ▼
-                         ┌─────────────────┐
-                         │  Django + DRF   │
-                         └───────┬─────────┘
-                                 │
-              ┌──────────────────┼──────────────────┐
-              │                  │                  │
-              ▼                  ▼                  ▼
-       ┌────────────┐     ┌─────────────┐    ┌────────────┐
-       │ PostgreSQL │     │    Redis    │    │ OpenRouter │
-       │ + pgvector │     │             │    │  AI APIs   │
-       └──────┬─────┘     └──────┬──────┘    └─────┬──────┘
-              │                  │                  │
-              │                  ▼                  │
-              │           ┌─────────────┐          │
-              │           │    Celery   │          │
-              │           └──────┬──────┘          │
-              │                  │                  │
-              └──────────────────┼──────────────────┘
-                                 │
-                                 ▼
-                        ┌─────────────────┐
-                        │  RAG Services   │
-                        │                 │
-                        │ Embedding       │
-                        │ Retrieval       │
-                        │ RAG             │
-                        │ LLM             │
-                        └─────────────────┘
+Use Swagger for the current request methods, parameters, and detailed
+endpoint paths.
+
+## Testing and Troubleshooting
+
+Run backend tests:
+
+``` powershell
+docker compose exec django python manage.py test
 ```
 
----
+Useful diagnostics:
 
-## 23. License
-
-This project is developed as an academic/backend engineering MVP for the FlowPilot AI project.
-
-````
-
-After pasting, press **Ctrl + S**.
-
-Then run:
-
-```powershell
-Get-ChildItem -Force | Select-Object Name
-````
-
-We should now have both:
-
-```text
-.env
-.env.example
-README.md
+``` powershell
+docker compose ps
+docker logs --tail 100 flowpilot_django
+docker logs --tail 100 flowpilot_celery
 ```
 
-After that, we'll do the **final project verification** rather than adding unnecessary features.
+### Knowledge processing stays pending or uploaded
+
+Check that the Celery worker is running. Inspect Celery logs and verify
+the embedding model and OpenRouter quota.
+
+### OpenRouter returns HTTP 429
+
+The provider's rate limit or quota has been reached. Wait for the
+provider's reset or use a model/account configuration with available
+quota.
+
+### Social login configuration errors
+
+Verify provider credentials, callback URLs, and Django social
+application/site configuration.
+
+### Stripe webhook errors
+
+Verify the webhook signing secret and confirm the request uses the
+expected HTTP method and signature.
+
+## Security
+
+The application uses authentication and permission checks to protect API
+resources.
+
+Security measures and considerations include: - JWT authentication for
+protected endpoints - Organization-level access restrictions -
+Role-based permissions for team operations - Agent-scoped knowledge
+retrieval - Environment-based secret configuration - Stripe webhook
+signature verification - Soft deletion for agent lifecycle management -
+Structured API errors that avoid exposing internal exception details
+
+Before production deployment: - Set `DEBUG=False` - Use a strong,
+private Django secret key - Configure HTTPS - Restrict allowed hosts and
+CORS origins - Store secrets securely - Configure production email
+delivery - Set up database backups and monitoring - Verify OAuth
+callback URLs and Stripe webhook configuration
+
+## Development Notes
+
+The project includes development workflows for account access,
+organization and agent management, knowledge ingestion, RAG chat,
+conversation history, usage tracking, and subscription-related
+functionality.
+
+External provider availability can affect workflows. Embedding and LLM
+requests depend on the configured OpenRouter model and account quota.
+Email, OAuth, and Stripe workflows also depend on valid external
+credentials.
+
+This README documents the current project direction and known workflows.
+For exact endpoint behavior and current configuration, use the source
+code, environment settings, and API schema as the technical reference.
+
+## License
+
+This project is developed as the FlowPilot AI SaaS platform.
